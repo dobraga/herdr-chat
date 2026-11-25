@@ -462,6 +462,11 @@ async function localCommand(prompt, ctx) {
     lastUuid = null;
     contextTokens = 20000;
     cost = 0;
+    // The CLI starts the new transcript with the command itself.
+    const cmd = "<command-name>/clear</command-name>\n            <command-message>clear</command-message>\n            <command-args></command-args>";
+    disk({ type: "user", message: { role: "user", content: "<local-command-caveat>The command below was run directly in Claude Code, not sent to you as a request.</local-command-caveat>" }, isMeta: true });
+    disk({ type: "user", message: { role: "user", content: cmd } });
+    disk({ type: "system", subtype: "local_command", content: "<local-command-stdout></local-command-stdout>", level: "info" });
     out({ type: "system", subtype: "init", ...initFields(), ...base() });
     result(ctx, { num_turns: 0, result: "", stop_reason: null, local_command: "clear" });
     return true;
