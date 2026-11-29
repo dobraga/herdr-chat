@@ -1126,8 +1126,10 @@ export class Chat {
     const imagePaths = Array.isArray(args.images) ? args.images.map(String) : [];
     if (!text.trim() && !imagePaths.length) throw new Error("Nothing to send");
     const queuedBusy = () => this.busy || this.sendPreparing || (!opts.fromHeld && this.heldSending);
-    // An explicit follow-up while working: the host holds it (a command too: it runs after the run) and sends it when the run settles.
-    if (!opts.fromHeld && args.mode === "followUp" && queuedBusy() && this.adapter.alive) {
+    // An explicit follow-up while working, or any message to an agent that takes no steers (capabilities.steer false):
+    // the host holds it (a command too: it runs after the run) and sends it when the run settles.
+    const holds = args.mode === "followUp" || !this.state.capabilities.steer;
+    if (!opts.fromHeld && holds && queuedBusy() && this.adapter.alive) {
       return this.enqueueHeld(text, imagePaths, args.from);
     }
     const builtin = imagePaths.length ? null : parseBuiltin(text, this.state.commands.filter((c) => c.source === "builtin"));
@@ -1336,6 +1338,7 @@ export class Chat {
     }
     const inLane = to === "steer" ? this.agentQueue.steeringIds?.includes(id) : this.held.some((h) => h.id === id) || this.agentQueue.followUpIds?.includes(id);
     if (inLane) return {};
+    if (to === "steer" && !this.state.capabilities.steer) throw new Error(`${this.agent} takes no steers: it gets this after the run.`);
     const m = await this.takeQueued(id);
     const args = { text: m.text, images: m.images, ...(m.from ? { from: m.from } : {}) };
     // It has left its lane: rejected, it goes back to the composer, as a held follow-up does (drainHeld).
