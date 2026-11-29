@@ -50,9 +50,17 @@ Each task owns its files; 1 and 3 can run in parallel.
 3. Scroll up during streaming; no jump.
 4. Kill the host mid-stream and reconnect; snapshot resyncs.
 
+## Findings while executing (pivot)
+- Baseline (`tests/bench/streaming.ts`, 10.8 KB answer): 227 patches, 2.83 MB on the wire (263x), host CPU ~220 ms, RSS ~127 MB. The cost was the wire, not host CPU.
+- Step 2 done: deltas cut the wire to 251 KB (23x). Host CPU and RSS unchanged.
+- Step 3 as planned is **already in the mod**: records of a batch are processed together and `onFlush` does one `cx.notify()` per batch (`connection.js`); finished markdown and code blocks are retained views (`syncCode`/`codeview.js`), only the open block is rebuilt per frame. Dropped.
+- Step 1 (host incremental split) saves a fraction of ~210 ms CPU per long answer: not worth it before the live profile.
+- Open: whether the mod is still slow in the live app. Needs a profile there (`debug.js` trace: time per patch and per frame, `syncCode` scanning the last 400 items on every patch) before touching UI code.
+
 ## Todo
-- [ ] 0 Benchmark and baseline
-- [ ] 1 Host incremental split
-- [ ] 2 Append deltas (decide after 0)
-- [ ] 3 Mod chunk cache and notify coalescing
-- [ ] 4 Re-measure, docs, changelog
+- [x] 0 Benchmark and baseline
+- [~] 1 Host incremental split: skipped (low value, see findings)
+- [x] 2 Append deltas (wire 2.83 MB -> 251 KB)
+- [~] 3 Mod chunk cache and notify coalescing: already present; dropped
+- [ ] 3b Live profile of the mod while streaming; then decide (e.g. `syncCode` only on upserted items)
+- [ ] 4 CHANGELOG entry
