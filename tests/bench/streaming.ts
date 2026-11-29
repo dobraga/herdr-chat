@@ -1,10 +1,14 @@
 // Streaming benchmark: one long markdown answer through the real host on fake-claude.
 //   node tests/bench/streaming.ts [runs=3] [paragraphs=60]
+//   BENCH_DELTAS=1 asks the host for streaming deltas (the mod always does).
 //   HERDR_CHAT_TEST_HOST=dist/herdr-chat-X/host/main.js node tests/bench/streaming.ts   (the built host)
 // Prints, per run and as medians: patches received, bytes of patch JSON, wire bytes / answer bytes,
 // the host's CPU time (from /proc, Linux) and peak RSS while the answer streams.
 import { readFileSync } from "node:fs";
 import { idle } from "../host/harness.ts";
+import { ChatClient } from "../../host/client.ts";
+
+ChatClient.deltas = process.env.BENCH_DELTAS === "1";
 import { startClaude } from "../fake-claude/host.ts";
 
 const RUNS = Number(process.argv[2] ?? 3);
